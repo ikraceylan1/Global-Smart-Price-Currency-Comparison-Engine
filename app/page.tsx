@@ -103,7 +103,6 @@ export default function Home() {
   const processedProducts = products
     .map((p) => {
       const discountPercent = getDiscountPercent(p.rawPrice, p.originalPrice);
-      // Başlığında fırsat kelimeleri geçenleri de fırsat ürünü say
       const titleHasDiscount = /indirim|fırsat|sale|outlet|discount|off/i.test(p.title);
       return {
         ...p,
@@ -116,7 +115,7 @@ export default function Home() {
     .filter((p) => {
       if (filter === "TR") return p.country === "TR";
       if (filter === "FOREIGN") return p.country !== "TR";
-      if (filter === "DISCOUNTED") return p.isDeal; // Akıllı fırsat filtresi
+      if (filter === "DISCOUNTED") return p.isDeal;
       return true;
     })
     .sort((a, b) => {
@@ -134,8 +133,8 @@ export default function Home() {
             <ShoppingBag className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-stone-900">Bebek Alışverişi Akıllı Fiyat Taraması</h1>
-            <p className="text-xs text-stone-500">Google Shopping Canlı TR & Yurt Dışı Taraması</p>
+            <h1 className="text-xl font-bold text-stone-900">Global Akıllı Fiyat Karşılaştırma</h1>
+            <p className="text-xs text-stone-500">Google Shopping Canlı TR & Yurt Dışı Fiyat Taraması</p>
           </div>
         </div>
 
@@ -169,7 +168,7 @@ export default function Home() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSearch(searchTerm, 1)}
-              placeholder="Aramak istediğiniz bebek ürününü yazın..."
+              placeholder="Aramak istediğiniz ürünü yazın (Örn: Bebek puseti, iPhone 15, Ayakkabı)..."
               className="w-full pl-12 pr-4 py-3.5 bg-white rounded-2xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 text-sm shadow-sm"
             />
           </div>
@@ -320,14 +319,16 @@ export default function Home() {
                           FIRSAT ÜRÜNÜ
                         </span>
                       ) : null}
-<span className="absolute top-2 right-2 bg-stone-900/80 backdrop-blur-md text-white text-[10px] px-2.5 py-1 rounded-md font-medium z-10">
-  {product.country === "TR" && "🇹🇷 "}
-  {product.country === "DE" && "🇩🇪 "}
-  {product.country === "US" && "🇺🇸 "}
-  {product.country === "IT" && "🇮🇹 "}
-  {product.country === "FR" && "🇫🇷 "}
-  {product.store}
-</span>
+
+                      {/* Mağaza ve Ülke Bayrağı Etiketi */}
+                      <span className="absolute top-2 right-2 bg-stone-900/80 backdrop-blur-md text-white text-[10px] px-2.5 py-1 rounded-md font-medium z-10">
+                        {product.country === "TR" && "🇹🇷 "}
+                        {product.country === "DE" && "🇩🇪 "}
+                        {product.country === "US" && "🇺🇸 "}
+                        {product.country === "IT" && "🇮🇹 "}
+                        {product.country === "FR" && "🇫🇷 "}
+                        {product.store}
+                      </span>
                     </div>
 
                     <h3 className="font-semibold text-sm text-stone-900 line-clamp-2 mb-2">{product.title}</h3>
@@ -340,7 +341,7 @@ export default function Home() {
                           {product.tryOriginalPrice.toLocaleString("tr-TR", { maximumFractionDigits: 0 })} ₺
                         </span>
                       )}
-                      
+
                       {product.currency !== "TRY" && !product.tryOriginalPrice && (
                         <span className="block text-[11px] text-stone-400 font-medium">
                           Orijinal: {product.rawPrice} {product.currency}
@@ -353,14 +354,14 @@ export default function Home() {
                     </div>
 
                     <a
-  href={product.link}
-  target="_blank"
-  rel="noopener noreferrer"
-  className="px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-semibold rounded-xl transition-all flex items-center gap-1"
->
-  Mağazaya Git
-  <ExternalLink className="w-3 h-3" />
-</a>
+                      href={product.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-semibold rounded-xl transition-all flex items-center gap-1"
+                    >
+                      Mağazaya Git
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
                   </div>
                 </div>
               );
@@ -402,7 +403,7 @@ export default function Home() {
           </div>
         )}
 
-        {/* Favoriler Bölümü */}
+        {/* Favoriler / Alışveriş Listem */}
         {favorites.length > 0 && (
           <div className="mt-12 bg-white p-6 rounded-2xl border border-rose-100 shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
