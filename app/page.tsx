@@ -320,13 +320,14 @@ export default function Home() {
                           FIRSAT ÜRÜNÜ
                         </span>
                       ) : null}
-
-                      <span className="absolute top-2 right-2 bg-stone-900/80 backdrop-blur-md text-white text-[10px] px-2.5 py-1 rounded-md font-medium z-10">
-                        {product.country === "TR" && "🇹🇷 "}
-                        {product.country === "DE" && "🇩🇪 "}
-                        {product.country === "US" && "🇺🇸 "}
-                        {product.store}
-                      </span>
+<span className="absolute top-2 right-2 bg-stone-900/80 backdrop-blur-md text-white text-[10px] px-2.5 py-1 rounded-md font-medium z-10">
+  {product.country === "TR" && "🇹🇷 "}
+  {product.country === "DE" && "🇩🇪 "}
+  {product.country === "US" && "🇺🇸 "}
+  {product.country === "IT" && "🇮🇹 "}
+  {product.country === "FR" && "🇫🇷 "}
+  {product.store}
+</span>
                     </div>
 
                     <h3 className="font-semibold text-sm text-stone-900 line-clamp-2 mb-2">{product.title}</h3>

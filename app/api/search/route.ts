@@ -1,17 +1,12 @@
 import { NextResponse } from "next/server";
 
-// Hata veren Google Shopping detay sayfalarını bypass eden akıllı link üretici
 function getBulletproofLink(item: any) {
-  // 1. Eğer SerpApi doğrudan mağazanın kendi web sitesi linkini verdiyse onu kullan
   if (item.merchant_link && !item.merchant_link.includes("google.com")) {
     return item.merchant_link;
   }
-  
   if (item.link && !item.link.includes("google.com")) {
     return item.link;
   }
-
-  // 2. Eğer Google yönlendirme adresi verildiyse ama içinde mağazanın orijinal URL'si saklıysa sök al
   if (item.link && item.link.includes("url?q=")) {
     try {
       const urlParams = new URLSearchParams(item.link.split("?")[1]);
@@ -21,13 +16,9 @@ function getBulletproofLink(item: any) {
       }
     } catch (e) {}
   }
-
-  // 3. Google Alışveriş kapalı oturum linki (Details aren't available hatası veren yer) geldiyse:
-  // Hata verdirmek yerine doğrudan o mağazadaki ürün adıyla temiz bir satın alma arama linki oluştur
   const storeName = item.source || "";
   const cleanTitle = item.title || "";
   const searchQuery = encodeURIComponent(`${storeName} ${cleanTitle}`);
-  
   return `https://www.google.com/search?q=${searchQuery}`;
 }
 
@@ -48,64 +39,43 @@ export async function GET(request: Request) {
   try {
     const start = (page - 1) * 10;
 
-    const trUrl = `https://serpapi.com/search.json?engine=google_shopping&q=${encodeURIComponent(
-      query
-    )}&gl=tr&hl=tr&start=${start}&api_key=${apiKey}`;
+    // Google Shopping İstekleri (TR, DE, US, IT, FR)
+    const trUrl = `https://serpapi.com/search.json?engine=google_shopping&q=${encodeURIComponent(query)}&gl=tr&hl=tr&start=${start}&api_key=${apiKey}`;
+    const deUrl = `https://serpapi.com/search.json?engine=google_shopping&q=${encodeURIComponent(query)}&gl=de&hl=de&start=${start}&api_key=${apiKey}`;
+    const usUrl = `https://serpapi.com/search.json?engine=google_shopping&q=${encodeURIComponent(query)}&gl=us&hl=en&start=${start}&api_key=${apiKey}`;
+    const itUrl = `https://serpapi.com/search.json?engine=google_shopping&q=${encodeURIComponent(query)}&gl=it&hl=it&start=${start}&api_key=${apiKey}`;
+    const frUrl = `https://serpapi.com/search.json?engine=google_shopping&q=${encodeURIComponent(query)}&gl=fr&hl=fr&start=${start}&api_key=${apiKey}`;
 
-    const deUrl = `https://serpapi.com/search.json?engine=google_shopping&q=${encodeURIComponent(
-      query
-    )}&gl=de&hl=de&start=${start}&api_key=${apiKey}`;
-
-    const usUrl = `https://serpapi.com/search.json?engine=google_shopping&q=${encodeURIComponent(
-      query
-    )}&gl=us&hl=en&start=${start}&api_key=${apiKey}`;
-
-    const [trRes, deRes, usRes] = await Promise.all([
+    const [trRes, deRes, usRes, itRes, frRes] = await Promise.all([
       fetch(trUrl).then((r) => r.json()),
       fetch(deUrl).then((r) => r.json()),
       fetch(usUrl).then((r) => r.json()),
+      fetch(itUrl).then((r) => r.json()),
+      fetch(frUrl).then((r) => r.json()),
     ]);
 
-    const trProducts = (trRes.shopping_results || []).map((item: any, index: number) => ({
-      id: `tr-p${page}-${index}-${item.title?.slice(0, 10)}`,
-      title: item.title,
-      rawPrice: item.extracted_price || 0,
-      originalPrice: item.extracted_original_price || null,
-      currency: "TRY",
-      country: "TR",
-      countryName: "Türkiye",
-      store: item.source || "Yerel Mağaza",
-      image: item.thumbnail || "",
-      link: getBulletproofLink(item),
-    }));
+    const mapItems = (res: any, country: string, countryName: string, currency: string) => {
+      return (res.shopping_results || []).map((item: any, index: number) => ({
+        id: `${country.toLowerCase()}-p${page}-${index}-${item.title?.slice(0, 10)}`,
+        title: item.title,
+        rawPrice: item.extracted_price || 0,
+        originalPrice: item.extracted_original_price || null,
+        currency,
+        country,
+        countryName,
+        store: item.source || `${countryName} Mağazası`,
+        image: item.thumbnail || "",
+        link: getBulletproofLink(item),
+      }));
+    };
 
-    const deProducts = (deRes.shopping_results || []).map((item: any, index: number) => ({
-      id: `de-p${page}-${index}-${item.title?.slice(0, 10)}`,
-      title: item.title,
-      rawPrice: item.extracted_price || 0,
-      originalPrice: item.extracted_original_price || null,
-      currency: "EUR",
-      country: "DE",
-      countryName: "Almanya",
-      store: item.source || "Almanya Mağazası",
-      image: item.thumbnail || "",
-      link: getBulletproofLink(item),
-    }));
+    const trProducts = mapItems(trRes, "TR", "Türkiye", "TRY");
+    const deProducts = mapItems(deRes, "DE", "Almanya", "EUR");
+    const usProducts = mapItems(usRes, "US", "ABD", "USD");
+    const itProducts = mapItems(itRes, "IT", "İtalya", "EUR");
+    const frProducts = mapItems(frRes, "FR", "Fransa", "EUR");
 
-    const usProducts = (usRes.shopping_results || []).map((item: any, index: number) => ({
-      id: `us-p${page}-${index}-${item.title?.slice(0, 10)}`,
-      title: item.title,
-      rawPrice: item.extracted_price || 0,
-      originalPrice: item.extracted_original_price || null,
-      currency: "USD",
-      country: "US",
-      countryName: "ABD",
-      store: item.source || "ABD Mağazası",
-      image: item.thumbnail || "",
-      link: getBulletproofLink(item),
-    }));
-
-    const allProducts = [...trProducts, ...deProducts, ...usProducts].filter(
+    const allProducts = [...trProducts, ...deProducts, ...usProducts, ...itProducts, ...frProducts].filter(
       (p) => p.rawPrice > 0
     );
 
