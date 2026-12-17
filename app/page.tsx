@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { Search, Sparkles, RefreshCw, ShoppingBag, ExternalLink, Heart, Percent, ChevronLeft, ChevronRight, Trash2, Flame } from "lucide-react";
 
 export default function Home() {
-  const [rates, setRates] = useState({ EUR_TRY: 38.5, USD_TRY: 35.2 });
+  const [rates, setRates] = useState({ EUR_TRY: 38.5, USD_TRY: 35.2, isExample: true });
   const [loading, setLoading] = useState(true);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("Bebek puseti");
@@ -29,10 +29,15 @@ export default function Home() {
     async function fetchRates() {
       try {
         const res = await fetch("https://open.er-api.com/v6/latest/EUR");
+        if (!res.ok) throw new Error("Kur servisi yanıt vermedi");
         const data = await res.json();
         const eur = data.rates.TRY;
         const usd = data.rates.TRY / data.rates.USD;
+        if (![eur, usd].every(value => Number.isFinite(value) && value >= 0.005)) {
+          throw new Error("Geçersiz kur");
+        }
         setRates({
+          isExample: false,
           EUR_TRY: Number(eur.toFixed(2)),
           USD_TRY: Number(usd.toFixed(2)),
         });
@@ -134,7 +139,12 @@ export default function Home() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-stone-900">Global Akıllı Fiyat Karşılaştırma</h1>
-            <p className="text-xs text-stone-500">Google Shopping Canlı TR & Yurt Dışı Fiyat Taraması</p>
+            <p className="text-xs text-stone-500">Google Shopping ile ülkeler arası fiyat karşılaştırması</p>
+            {rates.isExample && (
+              <p role="status" className="text-sm text-amber-800">
+                {loading ? "Kurlar yükleniyor. TL karşılıkları geçici." : "Kurlar alınamadı. TL karşılıkları örnek kurlarla hesaplandı."}
+              </p>
+            )}
           </div>
         </div>
 
